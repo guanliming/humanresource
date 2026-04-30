@@ -2,7 +2,7 @@ from datetime import datetime, date
 from flask import render_template, flash, redirect, url_for, request, jsonify
 from flask_login import current_user, login_required
 from app import db
-from app.models import User, Location, Attendance, Leave
+from app.models import User, Location, Attendance, Leave, Overtime, TimeOffInLieu
 from app.utils import (
     is_within_geofence, 
     calculate_check_in_status, 
@@ -38,13 +38,25 @@ def index():
         status='pending'
     ).count()
     
+    pending_overtimes = Overtime.query.filter_by(
+        user_id=current_user.id,
+        status='pending'
+    ).count()
+    
+    pending_timeoffs = TimeOffInLieu.query.filter_by(
+        user_id=current_user.id,
+        status='pending'
+    ).count()
+    
     return render_template(
         'index.html',
         title='首页',
         attendance=attendance,
         locations=locations,
         recent_attendances=recent_attendances,
-        pending_leaves=pending_leaves
+        pending_leaves=pending_leaves,
+        pending_overtimes=pending_overtimes,
+        pending_timeoffs=pending_timeoffs
     )
 
 @bp.route('/check_in', methods=['POST'])
@@ -272,6 +284,152 @@ def leave_history():
         'leave_history.html',
         title='请假记录',
         leaves=leaves,
+        pagination=pagination,
+        selected_status=status
+    )
+
+@bp.route('/overtime/apply', methods=['GET', 'POST'])
+@login_required
+def apply_overtime():
+    if request.method == 'POST':
+        overtime_type = request.form.get('overtime_type')
+        date = request.form.get('date')
+        start_time = request.form.get('start_time')
+        end_time = request.form.get('end_time')
+        reason = request.form.get('reason')
+        
+        if not all([overtime_type, date, start_time, end_time]):
+            flash('请填写完整的加班信息。', 'danger')
+            return redirect(url_for('main.apply_overtime'))
+        
+        try:
+            date = datetime.strptime(date, '%Y-%m-%d').date()
+            start_time = datetime.strptime(start_time, '%H:%M').time()
+            end_time = datetime.strptime(end_time, '%H:%M').time()
+            
+            if start_time >= end_time:
+                flash('开始时间必须早于结束时间。', 'danger')
+                return redirect(url_for('main.apply_overtime'))
+            
+            start_dt = datetime.combine(date, start_time)
+            end_dt = datetime.combine(date, end_time)
+            hours = (end_dt - start_dt).total_seconds() / 3600
+            
+        except ValueError:
+            flash('日期或时间格式无效。', 'danger')
+            return redirect(url_for('main.apply_overtime'))
+        
+        overtime = Overtime(
+            user_id=current_user.id,
+            overtime_type=overtime_type,
+            date=date,
+            start_time=start_time,
+            end_time=end_time,
+            hours=hours,
+            reason=reason
+        )
+        db.session.add(overtime)
+        db.session.commit()
+        
+        flash('加班申请已提交，等待审批。', 'success')
+        return redirect(url_for('main.overtime_history'))
+    
+    return render_template('apply_overtime.html', title='申请加班', today=date.today())
+
+@bp.route('/overtime/history')
+@login_required
+def overtime_history():
+    page = request.args.get('page', 1, type=int)
+    status = request.args.get('status', None)
+    
+    query = Overtime.query.filter_by(user_id=current_user.id)
+    
+    if status:
+        query = query.filter_by(status=status)
+    
+    pagination = query.order_by(Overtime.created_at.desc()).paginate(
+        page=page, per_page=20, error_out=False
+    )
+    
+    overtimes = pagination.items
+    
+    return render_template(
+        'overtime_history.html',
+        title='加班记录',
+        overtimes=overtimes,
+        pagination=pagination,
+        selected_status=status
+    )
+
+@bp.route('/timeoff/apply', methods=['GET', 'POST'])
+@login_required
+def apply_timeoff():
+    approved_overtimes = Overtime.query.filter_by(
+        user_id=current_user.id,
+        status='approved'
+    ).order_by(Overtime.date.desc()).all()
+    
+    if request.method == 'POST':
+        overtime_id = request.form.get('overtime_id', type=int)
+        date = request.form.get('date')
+        hours = request.form.get('hours', type=float)
+        reason = request.form.get('reason')
+        
+        if not all([date, hours]):
+            flash('请填写完整的调休信息。', 'danger')
+            return redirect(url_for('main.apply_timeoff'))
+        
+        try:
+            date = datetime.strptime(date, '%Y-%m-%d').date()
+            
+            if date < date.today():
+                flash('不能申请过去的日期。', 'danger')
+                return redirect(url_for('main.apply_timeoff'))
+            
+            if hours <= 0:
+                flash('调休时长必须大于0。', 'danger')
+                return redirect(url_for('main.apply_timeoff'))
+                
+        except ValueError:
+            flash('日期格式无效。', 'danger')
+            return redirect(url_for('main.apply_timeoff'))
+        
+        timeoff = TimeOffInLieu(
+            user_id=current_user.id,
+            overtime_id=overtime_id,
+            date=date,
+            hours=hours,
+            reason=reason
+        )
+        db.session.add(timeoff)
+        db.session.commit()
+        
+        flash('调休申请已提交，等待审批。', 'success')
+        return redirect(url_for('main.timeoff_history'))
+    
+    return render_template('apply_timeoff.html', title='申请调休', approved_overtimes=approved_overtimes, today=date.today())
+
+@bp.route('/timeoff/history')
+@login_required
+def timeoff_history():
+    page = request.args.get('page', 1, type=int)
+    status = request.args.get('status', None)
+    
+    query = TimeOffInLieu.query.filter_by(user_id=current_user.id)
+    
+    if status:
+        query = query.filter_by(status=status)
+    
+    pagination = query.order_by(TimeOffInLieu.created_at.desc()).paginate(
+        page=page, per_page=20, error_out=False
+    )
+    
+    timeoffs = pagination.items
+    
+    return render_template(
+        'timeoff_history.html',
+        title='调休记录',
+        timeoffs=timeoffs,
         pagination=pagination,
         selected_status=status
     )

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}申请调休 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-calendar-check me-2"></i>申请调休</h4>
+                </div>
+                <div class="card-body">
+                    {% if approved_overtimes %}
+                    <form method="POST" action="">
+                        <div class="mb-3">
+                            <label class="form-label">关联加班记录</label>
+                            <select name="overtime_id" class="form-select">
+                                <option value="">不关联特定加班（直接申请）</option>
+                                {% for overtime in approved_overtimes %}
+                                <option value="{{ overtime.id }}">
+                                    {{ overtime.date.strftime('%Y-%m-%d') }} 
+                                    ({{ overtime.start_time.strftime('%H:%M') }}-{{ overtime.end_time.strftime('%H:%M') }}) 
+                                    - {{ overtime.hours }}小时
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">可选：选择要使用的已批准加班记录</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">调休日期</label>
+                            <input type="date" name="date" class="form-control" required min="{{ today.strftime('%Y-%m-%d') }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">调休时长(小时)</label>
+                            <input type="number" name="hours" class="form-control" required min="0.5" step="0.5" value="8">
+                            <div class="form-text">半天=4小时，1天=8小时</div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">调休原因</label>
+                            <textarea name="reason" class="form-control" rows="4" placeholder="请详细描述调休原因..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('main.timeoff_history') }}" class="btn btn-secondary flex-grow-1">取消</a>
+                            <button type="submit" class="btn btn-primary flex-grow-1">提交申请</button>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-exclamation-circle" style="font-size: 4rem; color: #ffc107;"></i>
+                        <p class="text-muted mt-3">您还没有已批准的加班记录</p>
+                        <p class="text-muted">请先申请加班并获得批准后，再申请调休</p>
+                        <a href="{{ url_for('main.apply_overtime') }}" class="btn btn-primary mt-2">申请加班</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>调休说明</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled small text-muted">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>调休资格：</strong>需要有已批准的加班记录才能申请调休
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>调休时长：</strong>可以选择使用全部或部分加班时长
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>有效期：</strong>加班时长应在当年内使用完毕
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>审批时间：</strong>调休申请一般在1个工作日内审批
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

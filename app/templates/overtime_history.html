@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}加班记录 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-clock-history me-2"></i>加班记录</h4>
+            <div class="d-flex gap-2">
+                <form method="GET" class="d-flex gap-2">
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">全部状态</option>
+                        <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>待审批</option>
+                        <option value="approved" {% if selected_status == 'approved' %}selected{% endif %}>已批准</option>
+                        <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>已拒绝</option>
+                    </select>
+                </form>
+                <a href="{{ url_for('main.apply_overtime') }}" class="btn btn-primary">
+                    <i class="bi bi-plus me-1"></i>申请加班
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if overtimes %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>申请时间</th>
+                            <th>加班类型</th>
+                            <th>加班日期</th>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>时长(小时)</th>
+                            <th>原因</th>
+                            <th>状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for overtime in overtimes %}
+                        <tr>
+                            <td>{{ overtime.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                {% if overtime.overtime_type == 'weekday' %}
+                                    <span class="badge bg-info">工作日</span>
+                                {% elif overtime.overtime_type == 'weekend' %}
+                                    <span class="badge bg-warning">周末</span>
+                                {% elif overtime.overtime_type == 'holiday' %}
+                                    <span class="badge bg-danger">节假日</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">其他</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ overtime.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ overtime.start_time.strftime('%H:%M') }}</td>
+                            <td>{{ overtime.end_time.strftime('%H:%M') }}</td>
+                            <td>{{ overtime.hours }}</td>
+                            <td>
+                                <span data-bs-toggle="tooltip" title="{{ overtime.reason }}">
+                                    {{ overtime.reason[:20] if overtime.reason else '无' }}{% if overtime.reason and overtime.reason|length > 20 %}...{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if overtime.status == 'pending' %}
+                                    <span class="badge bg-warning">待审批</span>
+                                {% elif overtime.status == 'approved' %}
+                                    <span class="badge bg-success">已批准</span>
+                                {% elif overtime.status == 'rejected' %}
+                                    <span class="badge bg-danger">已拒绝</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.overtime_history', page=pagination.prev_num, status=selected_status) }}">上一页</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">上一页</span>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                            {% if page != pagination.page %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('main.overtime_history', page=page, status=selected_status) }}">{{ page }}</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page }}</span>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('main.overtime_history', page=pagination.next_num, status=selected_status) }}">下一页</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">下一页</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-clock-history" style="font-size: 4rem; color: #dee2e6;"></i>
+                <p class="text-muted mt-3">暂无加班记录</p>
+                <a href="{{ url_for('main.apply_overtime') }}" class="btn btn-primary mt-2">申请加班</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+</script>
+{% endblock %}

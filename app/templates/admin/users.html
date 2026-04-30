@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-people me-2"></i>用户管理</h4>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+                <i class="bi bi-person-plus me-1"></i>添加用户
+            </a>
+        </div>
+        <div class="card-body">
+            {% if users %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>用户名</th>
+                            <th>姓名</th>
+                            <th>邮箱</th>
+                            <th>部门</th>
+                            <th>角色</th>
+                            <th>注册时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center me-2"
+                                         style="width: 36px; height: 36px;">
+                                        <i class="bi bi-person text-primary" style="font-size: 1rem;"></i>
+                                    </div>
+                                    {{ user.username }}
+                                </div>
+                            </td>
+                            <td><strong>{{ user.name }}</strong></td>
+                            <td>{{ user.email }}</td>
+                            <td>{{ user.department }}</td>
+                            <td>
+                                {% if user.is_admin %}
+                                <span class="badge bg-primary">管理员</span>
+                                {% else %}
+                                <span class="badge bg-secondary">普通用户</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    {% if user.id != current_user.id %}
+                                    <form method="POST" action="{{ url_for('admin.toggle_admin', id=user.id) }}" class="me-1">
+                                        <button type="submit" class="btn btn-sm {% if user.is_admin %}btn-outline-secondary{% else %}btn-outline-primary{% endif %}">
+                                            {% if user.is_admin %}
+                                            <i class="bi bi-x-circle me-1"></i>取消管理员
+                                            {% else %}
+                                            <i class="bi bi-check-circle me-1"></i>设为管理员
+                                            {% endif %}
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('admin.reset_password', id=user.id) }}"
+                                          onsubmit="return confirm('确定要重置 {{ user.name }} 的密码吗？\n\n新密码将设置为：123456');">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                                            <i class="bi bi-key me-1"></i>重置密码
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-people" style="font-size: 4rem; color: #dee2e6;"></i>
+                <p class="text-muted mt-3">暂无用户</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>用户管理说明</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-primary"><i class="bi bi-person-plus me-2"></i>添加用户</h6>
+                    <p class="text-muted small">点击右上角"添加用户"按钮可以创建新用户。创建时可以选择是否设置为管理员。</p>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="text-primary"><i class="bi bi-person-gear me-2"></i>角色管理</h6>
+                    <p class="text-muted small">管理员拥有所有权限，包括管理打卡地点、审批请假、查看统计等。普通用户只能打卡和查看自己的考勤。</p>
+                </div>
+            </div>
+            <hr>
+            <div class="alert alert-warning small mb-0">
+                <strong><i class="bi bi-exclamation-triangle me-1"></i>注意：</strong>
+                密码重置功能会将用户密码重置为默认密码 "123456"。请提醒用户登录后及时修改密码。
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

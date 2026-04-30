@@ -5,7 +5,7 @@ basedir = os.path.abspath(os.path.dirname(__file__))
 class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY') or 'attendance-system-secret-key-2024'
     
-    SQLALCHEMY_DATABASE_URI = 'mysql://dawn:123456@localhost:3306/humanresource'
+    SQLALCHEMY_DATABASE_URI = 'mysql+pymysql://dawn:123456@localhost:3306/humanresource'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     GEOFENCE_RADIUS = 200

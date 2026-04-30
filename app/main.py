@@ -203,7 +203,8 @@ def attendance_history():
         title='考勤记录',
         attendances=attendances,
         pagination=pagination,
-        selected_month=month
+        selected_month=month,
+        now=datetime.now()
     )
 
 @bp.route('/leave/apply', methods=['GET', 'POST'])

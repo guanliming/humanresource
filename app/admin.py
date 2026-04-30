@@ -248,7 +248,8 @@ def statistics():
         stats=stats,
         current_year=first_day.year,
         current_month=first_day.month,
-        month_name=f'{first_day.year}年{first_day.month}月'
+        month_name=f'{first_day.year}年{first_day.month}月',
+        now=datetime.now()
     )
 
 def calculate_monthly_stats(year, month):

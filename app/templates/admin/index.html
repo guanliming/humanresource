@@ -31,6 +31,18 @@
                 <div class="stat-label">待审批请假</div>
             </div>
         </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card">
+                <div class="stat-number">{{ pending_timeoffs }}</div>
+                <div class="stat-label">待审批调休</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card">
+                <div class="stat-number">{{ pending_overtimes }}</div>
+                <div class="stat-label">待审批加班</div>
+            </div>
+        </div>
     </div>
     
     <div class="row">
@@ -87,6 +99,18 @@
                             <i class="bi bi-hourglass-split me-2"></i>审批请假申请
                             {% if pending_leaves > 0 %}
                             <span class="badge bg-danger ms-2">{{ pending_leaves }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{{ url_for('admin.pending_timeoffs') }}" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-hourglass-split me-2"></i>审批调休申请
+                            {% if pending_timeoffs > 0 %}
+                            <span class="badge bg-danger ms-2">{{ pending_timeoffs }}</span>
+                            {% endif %}
+                        </a>
+                        <a href="{{ url_for('admin.pending_overtimes') }}" class="btn btn-outline-primary text-start">
+                            <i class="bi bi-hourglass-split me-2"></i>审批加班申请
+                            {% if pending_overtimes > 0 %}
+                            <span class="badge bg-danger ms-2">{{ pending_overtimes }}</span>
                             {% endif %}
                         </a>
                         <a href="{{ url_for('admin.statistics') }}" class="btn btn-outline-primary text-start">

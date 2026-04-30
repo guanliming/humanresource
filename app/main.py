@@ -2,7 +2,7 @@ from datetime import datetime, date
 from flask import render_template, flash, redirect, url_for, request, jsonify
 from flask_login import current_user, login_required
 from app import db
-from app.models import User, Location, Attendance, Leave
+from app.models import User, Location, Attendance, Leave, TimeOff, Overtime
 from app.utils import (
     is_within_geofence, 
     calculate_check_in_status, 
@@ -249,7 +249,7 @@ def apply_leave():
         flash('请假申请已提交，等待审批。', 'success')
         return redirect(url_for('main.leave_history'))
     
-    return render_template('apply_leave.html', title='申请请假')
+    return render_template('apply_leave.html', title='申请请假', today=date.today())
 
 @bp.route('/leave/history')
 @login_required
@@ -272,6 +272,147 @@ def leave_history():
         'leave_history.html',
         title='请假记录',
         leaves=leaves,
+        pagination=pagination,
+        selected_status=status
+    )
+
+@bp.route('/timeoff/apply', methods=['GET', 'POST'])
+@login_required
+def apply_timeoff():
+    if request.method == 'POST':
+        timeoff_type = request.form.get('timeoff_type')
+        start_date = request.form.get('start_date')
+        end_date = request.form.get('end_date')
+        hours = request.form.get('hours', type=float, default=0)
+        reason = request.form.get('reason')
+        
+        if not all([timeoff_type, start_date, end_date]):
+            flash('请填写完整的调休信息。', 'danger')
+            return redirect(url_for('main.apply_timeoff'))
+        
+        try:
+            start_date = datetime.strptime(start_date, '%Y-%m-%d').date()
+            end_date = datetime.strptime(end_date, '%Y-%m-%d').date()
+            
+            if start_date > end_date:
+                flash('开始日期不能晚于结束日期。', 'danger')
+                return redirect(url_for('main.apply_timeoff'))
+            
+            if start_date < date.today():
+                flash('不能申请过去的日期。', 'danger')
+                return redirect(url_for('main.apply_timeoff'))
+            
+        except ValueError:
+            flash('日期格式无效。', 'danger')
+            return redirect(url_for('main.apply_timeoff'))
+        
+        timeoff = TimeOff(
+            user_id=current_user.id,
+            timeoff_type=timeoff_type,
+            start_date=start_date,
+            end_date=end_date,
+            hours=hours,
+            reason=reason
+        )
+        db.session.add(timeoff)
+        db.session.commit()
+        
+        flash('调休申请已提交，等待审批。', 'success')
+        return redirect(url_for('main.timeoff_history'))
+    
+    return render_template('apply_timeoff.html', title='申请调休', today=date.today())
+
+@bp.route('/timeoff/history')
+@login_required
+def timeoff_history():
+    page = request.args.get('page', 1, type=int)
+    status = request.args.get('status', None)
+    
+    query = TimeOff.query.filter_by(user_id=current_user.id)
+    
+    if status:
+        query = query.filter_by(status=status)
+    
+    pagination = query.order_by(TimeOff.created_at.desc()).paginate(
+        page=page, per_page=20, error_out=False
+    )
+    
+    timeoffs = pagination.items
+    
+    return render_template(
+        'timeoff_history.html',
+        title='调休记录',
+        timeoffs=timeoffs,
+        pagination=pagination,
+        selected_status=status
+    )
+
+@bp.route('/overtime/apply', methods=['GET', 'POST'])
+@login_required
+def apply_overtime():
+    if request.method == 'POST':
+        overtime_type = request.form.get('overtime_type')
+        date = request.form.get('date')
+        start_time = request.form.get('start_time')
+        end_time = request.form.get('end_time')
+        hours = request.form.get('hours', type=float, default=0)
+        reason = request.form.get('reason')
+        
+        if not all([overtime_type, date, start_time, end_time]):
+            flash('请填写完整的加班信息。', 'danger')
+            return redirect(url_for('main.apply_overtime'))
+        
+        try:
+            date = datetime.strptime(date, '%Y-%m-%d').date()
+            start_time = datetime.strptime(start_time, '%H:%M').time()
+            end_time = datetime.strptime(end_time, '%H:%M').time()
+            
+            if date < date.today():
+                flash('不能申请过去的日期。', 'danger')
+                return redirect(url_for('main.apply_overtime'))
+            
+        except ValueError:
+            flash('日期或时间格式无效。', 'danger')
+            return redirect(url_for('main.apply_overtime'))
+        
+        overtime = Overtime(
+            user_id=current_user.id,
+            overtime_type=overtime_type,
+            date=date,
+            start_time=start_time,
+            end_time=end_time,
+            hours=hours,
+            reason=reason
+        )
+        db.session.add(overtime)
+        db.session.commit()
+        
+        flash('加班申请已提交，等待审批。', 'success')
+        return redirect(url_for('main.overtime_history'))
+    
+    return render_template('apply_overtime.html', title='申请加班', today=date.today())
+
+@bp.route('/overtime/history')
+@login_required
+def overtime_history():
+    page = request.args.get('page', 1, type=int)
+    status = request.args.get('status', None)
+    
+    query = Overtime.query.filter_by(user_id=current_user.id)
+    
+    if status:
+        query = query.filter_by(status=status)
+    
+    pagination = query.order_by(Overtime.created_at.desc()).paginate(
+        page=page, per_page=20, error_out=False
+    )
+    
+    overtimes = pagination.items
+    
+    return render_template(
+        'overtime_history.html',
+        title='加班记录',
+        overtimes=overtimes,
         pagination=pagination,
         selected_status=status
     )

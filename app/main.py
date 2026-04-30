@@ -249,7 +249,7 @@ def apply_leave():
         flash('请假申请已提交，等待审批。', 'success')
         return redirect(url_for('main.leave_history'))
     
-    return render_template('apply_leave.html', title='申请请假')
+    return render_template('apply_leave.html', title='申请请假', today=date.today())
 
 @bp.route('/leave/history')
 @login_required
@@ -320,7 +320,7 @@ def apply_timeoff():
         flash('调休申请已提交，等待审批。', 'success')
         return redirect(url_for('main.timeoff_history'))
     
-    return render_template('apply_timeoff.html', title='申请调休')
+    return render_template('apply_timeoff.html', title='申请调休', today=date.today())
 
 @bp.route('/timeoff/history')
 @login_required
@@ -390,7 +390,7 @@ def apply_overtime():
         flash('加班申请已提交，等待审批。', 'success')
         return redirect(url_for('main.overtime_history'))
     
-    return render_template('apply_overtime.html', title='申请加班')
+    return render_template('apply_overtime.html', title='申请加班', today=date.today())
 
 @bp.route('/overtime/history')
 @login_required

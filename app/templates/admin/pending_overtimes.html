@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}待审批加班 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-hourglass-split me-2"></i>待审批加班</h4>
+            <span class="badge bg-warning">{{ overtimes|length }} 条待审批</span>
+        </div>
+        <div class="card-body">
+            {% if overtimes %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>申请人</th>
+                            <th>部门</th>
+                            <th>加班类型</th>
+                            <th>加班日期</th>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>时长</th>
+                            <th>原因</th>
+                            <th>申请时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for overtime in overtimes %}
+                        <tr>
+                            <td><strong>{{ overtime.user.name }}</strong></td>
+                            <td>{{ overtime.user.department }}</td>
+                            <td>
+                                {% if overtime.overtime_type == 'weekday' %}
+                                    <span class="badge bg-primary">工作日加班</span>
+                                {% elif overtime.overtime_type == 'weekend' %}
+                                    <span class="badge bg-secondary">周末加班</span>
+                                {% elif overtime.overtime_type == 'holiday' %}
+                                    <span class="badge bg-danger">节假日加班</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">其他</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ overtime.date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ overtime.start_time.strftime('%H:%M') }}</td>
+                            <td>{{ overtime.end_time.strftime('%H:%M') }}</td>
+                            <td>{{ overtime.hours }} 小时</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-info" 
+                                        data-bs-toggle="modal" data-bs-target="#reasonModal{{ overtime.id }}">
+                                    查看原因
+                                </button>
+                                
+                                <div class="modal fade" id="reasonModal{{ overtime.id }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">加班原因</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p class="mb-2"><strong>申请人：</strong>{{ overtime.user.name }}</p>
+                                                <p class="mb-2"><strong>加班类型：</strong>
+                                                    {% if overtime.overtime_type == 'weekday' %}工作日加班
+                                                    {% elif overtime.overtime_type == 'weekend' %}周末加班
+                                                    {% elif overtime.overtime_type == 'holiday' %}节假日加班
+                                                    {% else %}其他{% endif %}
+                                                </p>
+                                                <p class="mb-2"><strong>加班日期：</strong>{{ overtime.date.strftime('%Y-%m-%d') }}</p>
+                                                <p class="mb-2"><strong>加班时间：</strong>{{ overtime.start_time.strftime('%H:%M') }} 至 {{ overtime.end_time.strftime('%H:%M') }}</p>
+                                                <p class="mb-2"><strong>加班时长：</strong>{{ overtime.hours }} 小时</p>
+                                                <hr>
+                                                <p class="mb-0"><strong>原因说明：</strong></p>
+                                                <p class="mt-2">{{ overtime.reason or '无' }}</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ overtime.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <form method="POST" action="{{ url_for('admin.approve_overtime', id=overtime.id) }}" class="me-1">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-circle me-1"></i>批准
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.reject_overtime', id=overtime.id) }}"
+                                          onsubmit="return confirm('确定要拒绝此加班申请吗？');">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-x-circle me-1"></i>拒绝
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-check-circle" style="font-size: 4rem; color: #10b981;"></i>
+                <p class="text-success mt-3">暂无待审批的加班申请</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

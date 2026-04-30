@@ -1,5 +1,5 @@
 from app import create_app, db
-from app.models import User, Location
+from app.models import User, Location, Attendance, Leave, TimeOff, Overtime
 
 app = create_app()
 

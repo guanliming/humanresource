@@ -14,7 +14,8 @@ class User(UserMixin, db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     
     attendances = db.relationship('Attendance', backref='user', lazy='dynamic')
-    leaves = db.relationship('Leave', backref='user', lazy='dynamic')
+    leaves = db.relationship('Leave', backref='user', lazy='dynamic', foreign_keys='Leave.user_id')
+    approved_leaves = db.relationship('Leave', backref='approver', lazy='dynamic', foreign_keys='Leave.approved_by')
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

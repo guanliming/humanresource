@@ -4,7 +4,7 @@ from flask import render_template, flash, redirect, url_for, request, jsonify
 from flask_login import current_user, login_required
 from functools import wraps
 from app import db
-from app.models import User, Location, Attendance, Leave
+from app.models import User, Location, Attendance, Leave, Overtime, TimeOff
 from app.utils import get_previous_month_range, is_weekday
 
 from flask import Blueprint
@@ -35,6 +35,8 @@ def index():
     checked_out_today = sum(1 for a in today_attendances if a.check_out_time)
     
     pending_leaves = Leave.query.filter_by(status='pending').count()
+    pending_overtimes = Overtime.query.filter_by(status='pending').count()
+    pending_timeoffs = TimeOff.query.filter_by(status='pending').count()
     
     stats = calculate_monthly_stats(today.year, today.month)
     
@@ -47,6 +49,8 @@ def index():
         checked_in_today=checked_in_today,
         checked_out_today=checked_out_today,
         pending_leaves=pending_leaves,
+        pending_overtimes=pending_overtimes,
+        pending_timeoffs=pending_timeoffs,
         monthly_stats=stats
     )
 
@@ -229,6 +233,76 @@ def reject_leave(id):
     
     flash(f'已拒绝 {leave.user.name} 的请假申请。', 'info')
     return redirect(url_for('admin.pending_leaves'))
+
+@bp.route('/overtimes/pending')
+@login_required
+@admin_required
+def pending_overtimes():
+    overtimes = Overtime.query.filter_by(status='pending').order_by(Overtime.created_at.desc()).all()
+    return render_template(
+        'admin/pending_overtimes.html',
+        title='待审批加班',
+        overtimes=overtimes
+    )
+
+@bp.route('/overtime/<int:id>/approve', methods=['POST'])
+@login_required
+@admin_required
+def approve_overtime(id):
+    overtime = Overtime.query.get_or_404(id)
+    overtime.status = 'approved'
+    overtime.approved_by = current_user.id
+    db.session.commit()
+    
+    flash(f'已批准 {overtime.user.name} 的加班申请。', 'success')
+    return redirect(url_for('admin.pending_overtimes'))
+
+@bp.route('/overtime/<int:id>/reject', methods=['POST'])
+@login_required
+@admin_required
+def reject_overtime(id):
+    overtime = Overtime.query.get_or_404(id)
+    overtime.status = 'rejected'
+    overtime.approved_by = current_user.id
+    db.session.commit()
+    
+    flash(f'已拒绝 {overtime.user.name} 的加班申请。', 'info')
+    return redirect(url_for('admin.pending_overtimes'))
+
+@bp.route('/timeoffs/pending')
+@login_required
+@admin_required
+def pending_timeoffs():
+    timeoffs = TimeOff.query.filter_by(status='pending').order_by(TimeOff.created_at.desc()).all()
+    return render_template(
+        'admin/pending_timeoffs.html',
+        title='待审批调休',
+        timeoffs=timeoffs
+    )
+
+@bp.route('/timeoff/<int:id>/approve', methods=['POST'])
+@login_required
+@admin_required
+def approve_timeoff(id):
+    timeoff = TimeOff.query.get_or_404(id)
+    timeoff.status = 'approved'
+    timeoff.approved_by = current_user.id
+    db.session.commit()
+    
+    flash(f'已批准 {timeoff.user.name} 的调休申请。', 'success')
+    return redirect(url_for('admin.pending_timeoffs'))
+
+@bp.route('/timeoff/<int:id>/reject', methods=['POST'])
+@login_required
+@admin_required
+def reject_timeoff(id):
+    timeoff = TimeOff.query.get_or_404(id)
+    timeoff.status = 'rejected'
+    timeoff.approved_by = current_user.id
+    db.session.commit()
+    
+    flash(f'已拒绝 {timeoff.user.name} 的调休申请。', 'info')
+    return redirect(url_for('admin.pending_timeoffs'))
 
 @bp.route('/statistics')
 @login_required

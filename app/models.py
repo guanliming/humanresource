@@ -77,3 +77,40 @@ class Leave(db.Model):
     
     def __repr__(self):
         return f'<Leave {self.user_id} {self.leave_type}>'
+
+class Overtime(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    overtime_type = db.Column(db.String(20), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    start_time = db.Column(db.Time, nullable=False)
+    end_time = db.Column(db.Time, nullable=False)
+    hours = db.Column(db.Float, nullable=False)
+    reason = db.Column(db.Text)
+    status = db.Column(db.String(20), default='pending')
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'))
+    is_converted_to_timeoff = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='overtimes', foreign_keys=[user_id])
+    approver = db.relationship('User', backref='approved_overtimes', foreign_keys=[approved_by])
+    
+    def __repr__(self):
+        return f'<Overtime {self.user_id} {self.date}>'
+
+class TimeOff(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    start_date = db.Column(db.Date, nullable=False)
+    end_date = db.Column(db.Date, nullable=False)
+    days = db.Column(db.Float, nullable=False)
+    reason = db.Column(db.Text)
+    status = db.Column(db.String(20), default='pending')
+    approved_by = db.Column(db.Integer, db.ForeignKey('user.id'))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('User', backref='timeoffs', foreign_keys=[user_id])
+    approver = db.relationship('User', backref='approved_timeoffs', foreign_keys=[approved_by])
+    
+    def __repr__(self):
+        return f'<TimeOff {self.user_id} {self.start_date}>'

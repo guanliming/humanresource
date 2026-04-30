@@ -229,7 +229,53 @@
                 </div>
             </div>
             
-            <div class="card">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>申请信息</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <div class="text-center">
+                                <h5 class="text-primary mb-0">{{ available_timeoff_hours }}</h5>
+                                <small class="text-muted">可用调休时长(小时)</small>
+                            </div>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <div class="text-center">
+                                <h5 class="text-warning mb-0">{{ pending_leaves + pending_overtimes + pending_timeoffs }}</h5>
+                                <small class="text-muted">待审批申请</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-grid gap-2 mt-3">
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <a href="{{ url_for('main.apply_leave') }}" class="btn btn-outline-primary w-100">
+                                    <i class="bi bi-calendar-x me-1"></i>申请请假
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{{ url_for('main.apply_overtime') }}" class="btn btn-outline-primary w-100">
+                                    <i class="bi bi-clock-history me-1"></i>申请加班
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{{ url_for('main.apply_timeoff') }}" class="btn btn-outline-success w-100">
+                                    <i class="bi bi-calendar-check me-1"></i>申请调休
+                                </a>
+                            </div>
+                            <div class="col-6">
+                                <a href="{{ url_for('main.leave_history') }}" class="btn btn-outline-secondary w-100">
+                                    <i class="bi bi-file-earmark-text me-1"></i>我的申请
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
                 <div class="card-header">
                     <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>考勤规则</h6>
                 </div>

@@ -101,3 +101,42 @@ def get_previous_month_range():
 
 def is_weekday(d):
     return d.weekday() < 5
+
+def calculate_available_timeoff_hours(user_id):
+    from app.models import Overtime, TimeOff
+    from app import db
+    
+    approved_overtimes = Overtime.query.filter_by(
+        user_id=user_id,
+        status='approved',
+        is_converted_to_timeoff=False
+    ).all()
+    
+    total_overtime_hours = sum(o.hours for o in approved_overtimes)
+    
+    approved_timeoffs = TimeOff.query.filter_by(
+        user_id=user_id,
+        status='approved'
+    ).all()
+    
+    total_timeoff_days = sum(t.days for t in approved_timeoffs)
+    total_timeoff_hours = total_timeoff_days * 8
+    
+    return max(0, total_overtime_hours - total_timeoff_hours)
+
+def calculate_overtime_hours(start_time, end_time):
+    if isinstance(start_time, str):
+        start_time = datetime.strptime(start_time, '%H:%M').time()
+    if isinstance(end_time, str):
+        end_time = datetime.strptime(end_time, '%H:%M').time()
+    
+    start_dt = datetime.combine(date.today(), start_time)
+    end_dt = datetime.combine(date.today(), end_time)
+    
+    if end_dt <= start_dt:
+        end_dt += timedelta(days=1)
+    
+    delta = end_dt - start_dt
+    hours = delta.total_seconds() / 3600
+    
+    return round(hours, 2)

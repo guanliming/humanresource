@@ -273,9 +273,8 @@ def calculate_monthly_stats(year, month):
         leaves = Leave.query.filter(
             Leave.user_id == user.id,
             Leave.status == 'approved',
-            db.or_(
-                db.and_(Leave.start_date <= last_day, Leave.end_date >= first_day)
-            )
+            Leave.start_date <= last_day,
+            Leave.end_date >= first_day
         ).all()
         
         attendance_dict = {a.date: a for a in attendances}

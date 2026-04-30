@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 考勤系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .punch-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        text-align: center;
+        padding: 30px;
+    }
+    .punch-card .time-display {
+        font-size: 3rem;
+        font-weight: bold;
+        font-family: 'Courier New', monospace;
+    }
+    .punch-card .date-display {
+        font-size: 1.2rem;
+        opacity: 0.9;
+    }
+    .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 5px;
+    }
+    .status-green { background-color: #10b981; }
+    .status-yellow { background-color: #f59e0b; }
+    .status-red { background-color: #ef4444; }
+    .status-gray { background-color: #9ca3af; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-body punch-card">
+                    <div class="date-display" id="dateDisplay"></div>
+                    <div class="time-display" id="timeDisplay"></div>
+                    <div class="mt-3">
+                        {% if attendance %}
+                            {% if attendance.check_in_time %}
+                                <span class="badge bg-success me-2">
+                                    上班打卡: {{ attendance.check_in_time.strftime('%H:%M') }}
+                                </span>
+                            {% endif %}
+                            {% if attendance.check_out_time %}
+                                <span class="badge bg-info">
+                                    下班打卡: {{ attendance.check_out_time.strftime('%H:%M') }}
+                                </span>
+                            {% endif %}
+                            {% if attendance.work_hours > 0 %}
+                                <span class="badge bg-light text-dark ms-2">
+                                    工作时长: {{ attendance.work_hours }}小时
+                                </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-light text-dark">今日尚未打卡</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-body text-center py-5">
+                    <h5 class="card-title mb-4">打卡操作</h5>
+                    <div class="d-flex justify-content-center gap-4">
+                        <form id="checkInForm" method="POST" action="{{ url_for('main.check_in') }}" style="display: inline;">
+                            <input type="hidden" name="latitude" id="checkInLat">
+                            <input type="hidden" name="longitude" id="checkInLng">
+                            <button type="submit" class="btn btn-success punch-btn" 
+                                {% if attendance and attendance.check_in_time %}disabled{% endif %}>
+                                <i class="bi bi-box-arrow-in-right"></i>
+                                上班打卡
+                            </button>
+                        </form>
+                        
+                        <form id="checkOutForm" method="POST" action="{{ url_for('main.check_out') }}" style="display: inline;">
+                            <input type="hidden" name="latitude" id="checkOutLat">
+                            <input type="hidden" name="longitude" id="checkOutLng">
+                            <button type="submit" class="btn btn-danger punch-btn"
+                                {% if not attendance or not attendance.check_in_time or (attendance and attendance.check_out_time) %}disabled{% endif %}>
+                                <i class="bi bi-box-arrow-right"></i>
+                                下班打卡
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <div id="locationStatus" class="alert alert-info d-none">
+                            <i class="bi bi-geo-alt me-2"></i>
+                            <span id="locationMessage">正在获取位置信息...</span>
+                        </div>
+                    </div>
+                    
+                    <p class="text-muted small mt-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        打卡需要获取您的位置信息，请确保已授权位置访问。
+                        需在指定打卡地点{{ config.GEOFENCE_RADIUS }}米范围内才能打卡。
+                    </p>
+                </div>
+            </div>
+            
+            {% if locations %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-geo-alt me-2"></i>可用打卡地点</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for loc in locations %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card location-card">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-primary bg-opacity-10 p-3 me-3">
+                                            <i class="bi bi-building text-primary" style="font-size: 1.5rem;"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">{{ loc.name }}</h6>
+                                            <small class="text-muted">
+                                                半径: {{ loc.radius }}米<br>
+                                                坐标: {{ "%.6f"|format(loc.latitude) }}, {{ "%.6f"|format(loc.longitude) }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-person me-2"></i>个人信息</h6>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="rounded-circle bg-primary bg-opacity-10 d-inline-flex align-items-center justify-content-center" 
+                             style="width: 80px; height: 80px;">
+                            <i class="bi bi-person text-primary" style="font-size: 2.5rem;"></i>
+                        </div>
+                    </div>
+                    <table class="table table-borderless table-sm">
+                        <tr>
+                            <td class="text-muted">姓名</td>
+                            <td class="text-end">{{ current_user.name }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">用户名</td>
+                            <td class="text-end">{{ current_user.username }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">部门</td>
+                            <td class="text-end">{{ current_user.department }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">邮箱</td>
+                            <td class="text-end">{{ current_user.email }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="bi bi-calendar-check me-2"></i>近期考勤</h6>
+                    <a href="{{ url_for('main.attendance_history') }}" class="small text-primary">查看全部</a>
+                </div>
+                <div class="card-body">
+                    {% if recent_attendances %}
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>上班</th>
+                                    <th>下班</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for att in recent_attendances %}
+                                <tr>
+                                    <td>{{ att.date.strftime('%m-%d') }}</td>
+                                    <td>
+                                        {% if att.check_in_time %}
+                                            <span class="{% if att.check_in_status == 'late' %}text-danger{% endif %}">
+                                                {{ att.check_in_time.strftime('%H:%M') }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if att.check_out_time %}
+                                            <span class="{% if att.check_out_status == 'early_leave' %}text-danger{% endif %}">
+                                                {{ att.check_out_time.strftime('%H:%M') }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="status-indicator 
+                                            {% if att.status == 'full_day' %}status-green
+                                            {% elif att.status == 'late_early' or att.status == 'half_day' %}status-yellow
+                                            {% elif att.status == 'absent' %}status-red
+                                            {% else %}status-gray{% endif %}">
+                                        </span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-center text-muted mb-0">暂无考勤记录</p>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>考勤规则</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled small text-muted">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            <strong>弹性时间：</strong>核心工作时间 {{ config.CORE_START_TIME }} - {{ config.CORE_END_TIME }}
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            <strong>工作时长：</strong>每日需工作满 {{ config.MIN_WORK_HOURS }} 小时
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            <strong>午餐时间：</strong>12:00-13:00 不计入工作时长
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            <strong>迟到判定：</strong>{{ config.CORE_START_TIME }} 之后打卡
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            <strong>早退判定：</strong>{{ config.CORE_END_TIME }} 之前打卡
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function updateDateTime() {
+        const now = new Date();
+        const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
+        const timeOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        
+        document.getElementById('dateDisplay').textContent = now.toLocaleDateString('zh-CN', dateOptions);
+        document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('zh-CN', timeOptions);
+    }
+    
+    updateDateTime();
+    setInterval(updateDateTime, 1000);
+    
+    function getLocation(formType) {
+        const statusDiv = document.getElementById('locationStatus');
+        const messageSpan = document.getElementById('locationMessage');
+        
+        statusDiv.classList.remove('d-none', 'alert-info', 'alert-success', 'alert-danger');
+        statusDiv.classList.add('alert-info');
+        messageSpan.textContent = '正在获取位置信息...';
+        
+        if (!navigator.geolocation) {
+            statusDiv.classList.remove('alert-info');
+            statusDiv.classList.add('alert-danger');
+            messageSpan.textContent = '您的浏览器不支持地理位置服务。';
+            return false;
+        }
+        
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                
+                if (formType === 'checkin') {
+                    document.getElementById('checkInLat').value = lat;
+                    document.getElementById('checkInLng').value = lng;
+                    document.getElementById('checkInForm').submit();
+                } else if (formType === 'checkout') {
+                    document.getElementById('checkOutLat').value = lat;
+                    document.getElementById('checkOutLng').value = lng;
+                    document.getElementById('checkOutForm').submit();
+                }
+                
+                statusDiv.classList.remove('alert-info');
+                statusDiv.classList.add('alert-success');
+                messageSpan.textContent = `位置获取成功: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+            },
+            function(error) {
+                statusDiv.classList.remove('alert-info');
+                statusDiv.classList.add('alert-danger');
+                
+                let errorMsg = '无法获取位置信息。';
+                switch(error.code) {
+                    case error.PERMISSION_DENIED:
+                        errorMsg = '用户拒绝了地理位置请求。请在浏览器设置中允许位置访问。';
+                        break;
+                    case error.POSITION_UNAVAILABLE:
+                        errorMsg = '位置信息不可用。';
+                        break;
+                    case error.TIMEOUT:
+                        errorMsg = '获取位置超时。';
+                        break;
+                }
+                messageSpan.textContent = errorMsg;
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            }
+        );
+    }
+    
+    document.getElementById('checkInForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        getLocation('checkin');
+    });
+    
+    document.getElementById('checkOutForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        getLocation('checkout');
+    });
+</script>
+{% endblock %}

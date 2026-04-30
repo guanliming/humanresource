@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}申请请假 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>申请请假</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="">
+                        <div class="mb-3">
+                            <label class="form-label">请假类型</label>
+                            <select name="leave_type" class="form-select" required>
+                                <option value="">请选择请假类型</option>
+                                <option value="annual">年假</option>
+                                <option value="sick">病假</option>
+                                <option value="personal">事假</option>
+                                <option value="marriage">婚假</option>
+                                <option value="maternity">产假</option>
+                                <option value="other">其他</option>
+                            </select>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">开始日期</label>
+                                <input type="date" name="start_date" class="form-control" required min="{{ today.strftime('%Y-%m-%d') }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">结束日期</label>
+                                <input type="date" name="end_date" class="form-control" required min="{{ today.strftime('%Y-%m-%d') }}">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">请假原因</label>
+                            <textarea name="reason" class="form-control" rows="4" placeholder="请详细描述请假原因..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('main.leave_history') }}" class="btn btn-secondary flex-grow-1">取消</a>
+                            <button type="submit" class="btn btn-primary flex-grow-1">提交申请</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>请假说明</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled small text-muted">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>年假：</strong>请提前申请，以便安排工作交接
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>病假：</strong>如需请病假超过3天，请提供医院证明
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>审批时间：</strong>请假申请一般在1-2个工作日内审批
+                        </li>
+                        <li>
+                            <i class="bi bi-check-circle-fill text-primary me-2"></i>
+                            <strong>紧急情况：</strong>如遇紧急情况无法提前申请，请事后补填并说明原因
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

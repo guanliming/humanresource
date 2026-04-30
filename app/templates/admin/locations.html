@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}打卡地点管理 - 考勤系统{% endblock %}
+
+{% block extra_css %}
+<style>
+    .map-preview {
+        height: 200px;
+        background: linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+    .map-marker {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    .geofence-circle {
+        position: absolute;
+        border: 2px dashed rgba(102, 126, 234, 0.5);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(102, 126, 234, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle me-2"></i>添加打卡地点</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('admin.add_location') }}">
+                        <div class="mb-3">
+                            <label class="form-label">地点名称</label>
+                            <input type="text" name="name" class="form-control" placeholder="例如：公司总部" required>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">纬度</label>
+                                <input type="number" name="latitude" class="form-control" placeholder="例如：39.9042" step="0.000001" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">经度</label>
+                                <input type="number" name="longitude" class="form-control" placeholder="例如：116.4074" step="0.000001" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">打卡范围（米）</label>
+                            <input type="number" name="radius" class="form-control" value="200" min="50" max="1000" required>
+                            <small class="text-muted">建议设置在50-500米之间</small>
+                        </div>
+                        
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-plus me-1"></i>添加地点
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <div class="mt-4">
+                        <div class="alert alert-info small">
+                            <strong><i class="bi bi-info-circle me-1"></i>提示：</strong><br>
+                            您可以在地图软件（如高德地图、百度地图）中查找地点坐标，
+                            或使用GPS设备获取当前位置的经纬度。
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-geo-alt me-2"></i>打卡地点列表</h5>
+                    <span class="badge bg-primary">{{ locations|length }} 个地点</span>
+                </div>
+                <div class="card-body">
+                    {% if locations %}
+                    <div class="row">
+                        {% for loc in locations %}
+                        <div class="col-md-6 mb-3">
+                            <div class="card location-card h-100">
+                                <div class="card-body">
+                                    <div class="map-preview mb-3">
+                                        <div class="geofence-circle" style="width: 120px; height: 120px;"></div>
+                                        <div class="map-marker">
+                                            <i class="bi bi-geo-alt-fill text-danger" style="font-size: 2rem;"></i>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="mb-0">
+                                            <i class="bi bi-building me-2"></i>{{ loc.name }}
+                                        </h6>
+                                        {% if loc.is_active %}
+                                        <span class="badge bg-success">启用</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">禁用</span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="small text-muted mb-3">
+                                        <p class="mb-1">
+                                            <i class="bi bi-geo me-1"></i>
+                                            坐标: {{ "%.6f"|format(loc.latitude) }}, {{ "%.6f"|format(loc.longitude) }}
+                                        </p>
+                                        <p class="mb-0">
+                                            <i class="bi bi-rulers me-1"></i>
+                                            范围: {{ loc.radius }} 米
+                                        </p>
+                                    </div>
+                                    
+                                    <div class="d-flex gap-2">
+                                        <form method="POST" action="{{ url_for('admin.toggle_location', id=loc.id) }}" class="flex-grow-1">
+                                            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">
+                                                {% if loc.is_active %}
+                                                <i class="bi bi-x-circle me-1"></i>禁用
+                                                {% else %}
+                                                <i class="bi bi-check-circle me-1"></i>启用
+                                                {% endif %}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.delete_location', id=loc.id) }}" 
+                                              onsubmit="return confirm('确定要删除此打卡地点吗？');">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-geo" style="font-size: 4rem; color: #dee2e6;"></i>
+                        <p class="text-muted mt-3">暂无打卡地点</p>
+                        <p class="text-muted small">请在左侧表单中添加打卡地点</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

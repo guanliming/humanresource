@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}所有考勤记录 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card">
+        <div class="card-header">
+            <h4 class="mb-3"><i class="bi bi-table me-2"></i>所有考勤记录</h4>
+            
+            <form method="GET" class="row g-2">
+                <div class="col-md-3">
+                    <select name="user_id" class="form-select" onchange="this.form.submit()">
+                        <option value="">所有用户</option>
+                        {% for u in users %}
+                        <option value="{{ u.id }}" {% if selected_user == u.id %}selected{% endif %}>
+                            {{ u.name }} ({{ u.department }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="month" class="form-select" onchange="this.form.submit()">
+                        <option value="">全部月份</option>
+                        {% for i in range(12) %}
+                            {% set month = (now.month - i - 1) % 12 + 1 %}
+                            {% set year = now.year if (now.month - i - 1) >= 0 else now.year - 1 %}
+                            <option value="{{ year }}-{{ '%02d'|format(month) }}" 
+                                {% if selected_month == '%d-%02d'|format(year, month) %}selected{% endif %}>
+                                {{ year }}年{{ month }}月
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="status" class="form-select" onchange="this.form.submit()">
+                        <option value="">所有状态</option>
+                        <option value="full_day" {% if selected_status == 'full_day' %}selected{% endif %}>全勤</option>
+                        <option value="late_early" {% if selected_status == 'late_early' %}selected{% endif %}>迟到/早退</option>
+                        <option value="half_day" {% if selected_status == 'half_day' %}selected{% endif %}>半天</option>
+                        <option value="absent" {% if selected_status == 'absent' %}selected{% endif %}>缺勤</option>
+                        <option value="leave" {% if selected_status == 'leave' %}selected{% endif %}>请假</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <a href="{{ url_for('admin.all_attendance') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>重置
+                    </a>
+                </div>
+            </form>
+        </div>
+        <div class="card-body">
+            {% if attendances %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>员工</th>
+                            <th>部门</th>
+                            <th>日期</th>
+                            <th>上班打卡</th>
+                            <th>上班状态</th>
+                            <th>下班打卡</th>
+                            <th>下班状态</th>
+                            <th>工作时长</th>
+                            <th>当日状态</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for att in attendances %}
+                        <tr>
+                            <td><strong>{{ att.user.name }}</strong></td>
+                            <td>{{ att.user.department }}</td>
+                            <td>{{ att.date.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                {% if att.check_in_time %}
+                                    {{ att.check_in_time.strftime('%H:%M:%S') }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if att.check_in_status == 'on_time' %}
+                                    <span class="badge bg-success">正常</span>
+                                {% elif att.check_in_status == 'late' %}
+                                    <span class="badge bg-warning">迟到</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">未打卡</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if att.check_out_time %}
+                                    {{ att.check_out_time.strftime('%H:%M:%S') }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if att.check_out_status == 'on_time' %}
+                                    <span class="badge bg-success">正常</span>
+                                {% elif att.check_out_status == 'early_leave' %}
+                                    <span class="badge bg-warning">早退</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">未打卡</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if att.work_hours > 0 %}
+                                    {{ att.work_hours }}h
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if att.status == 'full_day' %}
+                                    <span class="badge bg-success">全勤</span>
+                                {% elif att.status == 'late_early' %}
+                                    <span class="badge bg-warning">迟到/早退</span>
+                                {% elif att.status == 'half_day' %}
+                                    <span class="badge bg-info">半天</span>
+                                {% elif att.status == 'absent' %}
+                                    <span class="badge bg-danger">缺勤</span>
+                                {% elif att.status == 'leave' %}
+                                    <span class="badge bg-primary">请假</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">待确认</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if pagination.pages > 1 %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if pagination.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.all_attendance', page=pagination.prev_num, user_id=selected_user, month=selected_month, status=selected_status) }}">上一页</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">上一页</span>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page in pagination.iter_pages() %}
+                        {% if page %}
+                            {% if page != pagination.page %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('admin.all_attendance', page=page, user_id=selected_user, month=selected_month, status=selected_status) }}">{{ page }}</a>
+                            </li>
+                            {% else %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page }}</span>
+                            </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if pagination.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('admin.all_attendance', page=pagination.next_num, user_id=selected_user, month=selected_month, status=selected_status) }}">下一页</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">下一页</span>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-calendar-x" style="font-size: 4rem; color: #dee2e6;"></i>
+                <p class="text-muted mt-3">暂无考勤记录</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

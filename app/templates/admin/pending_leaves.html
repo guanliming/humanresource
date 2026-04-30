@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}待审批请假 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-hourglass-split me-2"></i>待审批请假</h4>
+            <span class="badge bg-warning">{{ leaves|length }} 条待审批</span>
+        </div>
+        <div class="card-body">
+            {% if leaves %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>申请人</th>
+                            <th>部门</th>
+                            <th>请假类型</th>
+                            <th>开始日期</th>
+                            <th>结束日期</th>
+                            <th>天数</th>
+                            <th>原因</th>
+                            <th>申请时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in leaves %}
+                        <tr>
+                            <td><strong>{{ leave.user.name }}</strong></td>
+                            <td>{{ leave.user.department }}</td>
+                            <td>
+                                {% if leave.leave_type == 'annual' %}
+                                    <span class="badge bg-info">年假</span>
+                                {% elif leave.leave_type == 'sick' %}
+                                    <span class="badge bg-warning">病假</span>
+                                {% elif leave.leave_type == 'personal' %}
+                                    <span class="badge bg-secondary">事假</span>
+                                {% elif leave.leave_type == 'marriage' %}
+                                    <span class="badge bg-danger">婚假</span>
+                                {% elif leave.leave_type == 'maternity' %}
+                                    <span class="badge bg-primary">产假</span>
+                                {% else %}
+                                    <span class="badge bg-light text-dark">其他</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ leave.start_date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ leave.end_date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ (leave.end_date - leave.start_date).days + 1 }} 天</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-outline-info" 
+                                        data-bs-toggle="modal" data-bs-target="#reasonModal{{ leave.id }}">
+                                    查看原因
+                                </button>
+                                
+                                <div class="modal fade" id="reasonModal{{ leave.id }}" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <div class="modal-content">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">请假原因</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p class="mb-2"><strong>申请人：</strong>{{ leave.user.name }}</p>
+                                                <p class="mb-2"><strong>请假类型：</strong>
+                                                    {% if leave.leave_type == 'annual' %}年假
+                                                    {% elif leave.leave_type == 'sick' %}病假
+                                                    {% elif leave.leave_type == 'personal' %}事假
+                                                    {% elif leave.leave_type == 'marriage' %}婚假
+                                                    {% elif leave.leave_type == 'maternity' %}产假
+                                                    {% else %}其他{% endif %}
+                                                </p>
+                                                <p class="mb-2"><strong>请假时间：</strong>{{ leave.start_date.strftime('%Y-%m-%d') }} 至 {{ leave.end_date.strftime('%Y-%m-%d') }}</p>
+                                                <p class="mb-2"><strong>请假天数：</strong>{{ (leave.end_date - leave.start_date).days + 1 }} 天</p>
+                                                <hr>
+                                                <p class="mb-0"><strong>原因说明：</strong></p>
+                                                <p class="mt-2">{{ leave.reason or '无' }}</p>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ leave.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <form method="POST" action="{{ url_for('admin.approve_leave', id=leave.id) }}" class="me-1">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-circle me-1"></i>批准
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin.reject_leave', id=leave.id) }}"
+                                          onsubmit="return confirm('确定要拒绝此请假申请吗？');">
+                                        <button type="submit" class="btn btn-sm btn-danger">
+                                            <i class="bi bi-x-circle me-1"></i>拒绝
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-check-circle" style="font-size: 4rem; color: #10b981;"></i>
+                <p class="text-success mt-3">暂无待审批的请假申请</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

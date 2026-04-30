@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}考勤统计 - 考勤系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h4 class="mb-0"><i class="bi bi-graph-up me-2"></i>考勤统计</h4>
+            <div class="d-flex gap-2">
+                <form method="GET" class="d-flex gap-2">
+                    <select name="year" class="form-select" onchange="this.form.submit()">
+                        {% for y in range(now.year-2, now.year+1) %}
+                        <option value="{{ y }}" {% if current_year == y %}selected{% endif %}>{{ y }}年</option>
+                        {% endfor %}
+                    </select>
+                    <select name="month" class="form-select" onchange="this.form.submit()">
+                        {% for m in range(1, 13) %}
+                        <option value="{{ m }}" {% if current_month == m %}selected{% endif %}>{{ m }}月</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                <a href="{{ url_for('admin.statistics', previous=1) }}" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left me-1"></i>上月
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+            <h5 class="mb-4 text-center text-primary">{{ month_name }} 考勤统计</h5>
+            
+            {% if stats %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>员工</th>
+                            <th>部门</th>
+                            <th>本月工作日</th>
+                            <th>出勤天数</th>
+                            <th>迟到天数</th>
+                            <th>请假天数</th>
+                            <th>缺勤天数</th>
+                            <th>出勤率</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in stats %}
+                        <tr>
+                            <td><strong>{{ stat.user.name }}</strong></td>
+                            <td>{{ stat.user.department }}</td>
+                            <td>{{ stat.total_workdays }}</td>
+                            <td>
+                                <span class="badge bg-success">{{ stat.work_days_attended }}</span>
+                            </td>
+                            <td>
+                                {% if stat.late_days > 0 %}
+                                <span class="badge bg-warning">{{ stat.late_days }}</span>
+                                {% else %}
+                                <span class="text-muted">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if stat.leave_days > 0 %}
+                                <span class="badge bg-info">{{ stat.leave_days }}</span>
+                                {% else %}
+                                <span class="text-muted">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if stat.absent_days > 0 %}
+                                <span class="badge bg-danger">{{ stat.absent_days }}</span>
+                                {% else %}
+                                <span class="text-muted">0</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set attendance_rate = (stat.work_days_attended / stat.total_workdays * 100) if stat.total_workdays > 0 else 0 %}
+                                {% if attendance_rate >= 90 %}
+                                    <span class="badge bg-success">{{ "%.1f"|format(attendance_rate) }}%</span>
+                                {% elif attendance_rate >= 70 %}
+                                    <span class="badge bg-warning">{{ "%.1f"|format(attendance_rate) }}%</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ "%.1f"|format(attendance_rate) }}%</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="stat-number text-success">
+                            {{ stats|sum(attribute='work_days_attended') }}
+                        </div>
+                        <div class="stat-label">总出勤天数</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="stat-number text-warning">
+                            {{ stats|sum(attribute='late_days') }}
+                        </div>
+                        <div class="stat-label">总迟到天数</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="stat-number text-info">
+                            {{ stats|sum(attribute='leave_days') }}
+                        </div>
+                        <div class="stat-label">总请假天数</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="stat-number text-danger">
+                            {{ stats|sum(attribute='absent_days') }}
+                        </div>
+                        <div class="stat-label">总缺勤天数</div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-graph-up" style="font-size: 4rem; color: #dee2e6;"></i>
+                <p class="text-muted mt-3">暂无统计数据</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="card mt-4">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>统计说明</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4">
+                    <h6 class="text-success"><i class="bi bi-check-circle me-2"></i>出勤天数</h6>
+                    <p class="text-muted small">
+                        工作日内完成上班和下班打卡，且工作时长满足要求的天数。
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-warning"><i class="bi bi-exclamation-triangle me-2"></i>迟到天数</h6>
+                    <p class="text-muted small">
+                        核心工作时间开始后才打卡上班的天数。核心时间：{{ config.CORE_START_TIME }}
+                    </p>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-danger"><i class="bi bi-x-circle me-2"></i>缺勤天数</h6>
+                    <p class="text-muted small">
+                        工作日内既没有打卡记录也没有请假记录的天数。
+                    </p>
+                </div>
+            </div>
+            <hr>
+            <div class="alert alert-info small mb-0">
+                <strong><i class="bi bi-info-circle me-1"></i>提示：</strong>
+                点击"上月"按钮可快速查看上个月的统计数据。系统默认统计上个月的考勤数据。
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
